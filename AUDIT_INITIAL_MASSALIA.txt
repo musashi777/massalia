@@ -1,0 +1,175 @@
+AUDIT INITIAL — MASSALIA
+========================
+
+Date de l'examen : 27 décembre 2026
+Dépôt examiné : https://github.com/musashi777/massalia
+Branche source : main
+Branche de travail créée : audit/initial-review
+Périmètre : première reconnaissance du dépôt GitHub. Cet état des lieux n'est pas encore un audit exhaustif ni une exécution des tests.
+
+1. SYNTHÈSE
+
+Le dépôt correspond à un site statique construit avec Node.js. Le point d'entrée de construction est build.js. La génération s'appuie notamment sur data/semantic-map.json et sur des templates HTML.
+
+Le projet possède déjà une base de contrôle qualité : tests Node.js, scripts d'audit/validation, workflow GitHub Actions et déploiement Vercel. Il faut donc préserver et comprendre ces mécanismes avant de proposer une refonte.
+
+Aucune modification du code de production, aucun test et aucun déploiement n'ont été effectués dans le cadre de cette reconnaissance.
+
+2. ÉLÉMENTS CONFIRMÉS DANS LE DÉPÔT
+
+2.1 Construction et structure
+- package.json : version 3.0.0 ; commande de build : node build.js.
+- build.js : générateur de site statique ; lit data/semantic-map.json et les templates layout-mere.html, layout-fille.html et layout-feuille.html ; produit le répertoire dist.
+- vercel.json : build command node build.js et répertoire de sortie dist.
+- Le code de build prévoit SITE_URL comme variable de configuration, avec une valeur de repli définie dans les données du site ou dans le code.
+
+2.2 Tests et validation
+La commande npm test enchaîne :
+- tests de sécurité du rendu ;
+- tests de rigueur éditoriale ;
+- tests de cohérence du design ;
+- tests SEO de production ;
+- scripts/final-audit-runner.js.
+
+Autres scripts présents :
+- scripts/qa-audit.js ;
+- scripts/validate-mesh.js ;
+- scripts/verify-production-seo.js.
+
+Les tests consultés vérifient notamment :
+- le traitement sûr des contenus et des chemins ;
+- la distinction entre récit littéraire et preuve archéologique ;
+- certains choix de présentation et de cohérence CSS ;
+- la cohérence des URL canonical, og:url, sitemap et robots.
+
+Attention : l'existence de ces tests ne prouve pas qu'ils passent actuellement. Leur exécution reste à faire dans un environnement de travail.
+
+2.3 Intégration continue et déploiement
+.github/workflows/deploy.yml définit un workflow déclenché sur push vers main, pull request vers main et lancement manuel.
+Le job configure Node.js 22, lance npm test puis scripts/validate-mesh.js.
+Le déploiement Vercel en production est conditionné à un événement différent d'une pull request. Une vérification SEO de production est ensuite prévue.
+
+Conséquence : toute modification future devra être testée sur une branche et une pull request avant fusion. Éviter tout push direct sur main pendant la refonte.
+
+2.4 Configuration Vercel et sécurité HTTP
+vercel.json définit des règles de réécriture d'URL, des en-têtes de cache et plusieurs en-têtes HTTP de sécurité.
+Points à examiner lors de l'audit approfondi :
+- cohérence entre les règles de réécriture et les routes réellement générées ;
+- pertinence des politiques de cache selon les ressources ;
+- portée de l'en-tête Access-Control-Allow-Origin configuré sur /api/v1/ ;
+- politique de sécurité du contenu (CSP), absente de l'extrait examiné ;
+- pertinence actuelle de X-XSS-Protection, à réévaluer plutôt qu'à considérer comme une protection moderne suffisante.
+
+2.5 Styles et design
+Le dossier assets/css contient au moins :
+- style.css ;
+- style-v4.css ;
+- improvements.css ;
+- improvements-v4.css.
+
+Cette coexistence de feuilles de style peut être intentionnelle (variantes, couches ou migration) ou créer des règles redondantes. Ne supprimer ni fusionner aucun fichier avant d'avoir cartographié les imports, les balises link, les dépendances et les règles effectivement utilisées.
+
+style.css expose une palette sombre bleu nuit avec des accents terracotta/orange et une approche éditoriale à fort contraste. Les tests de design référencent explicitement style-v4.css et improvements-v4.css : ces fichiers sont donc importants pour la validation actuelle.
+
+3. PREMIERS RISQUES ET QUESTIONS À INSTRUIRE
+
+Priorité haute
+- Cartographier précisément le chargement CSS sur toutes les pages et identifier les règles concurrentes.
+- Vérifier le parcours complet build → dist → tests → déploiement.
+- Vérifier les règles de réécriture Vercel et les routes générées.
+- Examiner les scripts de construction et d'audit pour détecter les opérations avec effets de bord.
+
+Priorité moyenne
+- Inventorier les images et leurs formats ; distinguer les vrais doublons binaires des variantes AVIF/WebP/PNG/JPEG utilisées pour le responsive ou le fallback.
+- Vérifier les performances, les dimensions déclarées, le chargement différé et les attributs alt.
+- Examiner l'accessibilité : navigation clavier, structure des titres, contrastes, libellés, états de focus et préférences de réduction des animations.
+- Examiner la cohérence des données géographiques, sémantiques et éditoriales.
+
+À confirmer
+- État réel des tests sur la branche actuelle.
+- Couverture effective des pages et composants par les tests.
+- État de la production et des en-têtes réellement servis.
+- Présence de modifications locales non poussées : non visible depuis le dépôt GitHub.
+- Configuration OpenCode et disponibilité effective des agents : non visible depuis le dépôt GitHub.
+
+4. RÉPARTITION DES RESPONSABILITÉS MULTI-AGENTS
+
+DeepSeek — orchestration et conseil
+- Analyse les objectifs et les contraintes.
+- Définit l'architecture cible et les priorités.
+- Découpe le travail en tâches vérifiables.
+- Rédige les spécifications et attribue les missions.
+- Examine les résultats et arbitre les choix.
+- Ne prétend jamais qu'une tâche a été exécutée sans preuve.
+
+Gemma 4 31B IT — rédaction et production de contenus longs
+- Prépare les fichiers volumineux, spécifications, documentation et propositions de composants.
+- Respecte les conventions et interfaces définies dans les spécifications.
+- Fournit les livrables à examiner avant intégration.
+- Ne modifie pas directement le dépôt si aucun outil d'écriture ne lui a été explicitement attribué.
+
+Codex — exécution technique et contrôle
+- Inspecte les fichiers concernés.
+- Applique les changements approuvés.
+- Lance build, tests et contrôles ciblés.
+- Examine les diffs et les régressions.
+- Rapporte les commandes exécutées et leurs résultats exacts.
+
+Cette répartition est une cible de travail. La disponibilité réelle et l'interconnexion de ces agents dans OpenCode doivent être vérifiées dans la configuration locale.
+
+5. PLAN D'AUDIT PROPOSÉ
+
+Phase 1 — Reconnaissance exhaustive, sans modification
+- Inventaire complet des répertoires et fichiers.
+- Cartographie des pages, templates, scripts, données et ressources.
+- Repérage des points d'entrée et dépendances.
+Livrable : cartographie technique et inventaires.
+
+Phase 2 — Audit de l'architecture et de la construction
+- Analyse détaillée de build.js.
+- Analyse des templates et de la génération de dist.
+- Vérification des chemins, des erreurs et de la reproductibilité du build.
+Livrable : diagnostic d'architecture et recommandations.
+
+Phase 3 — Audit UI, CSS et accessibilité
+- Cartographie des CSS réellement chargés.
+- Analyse responsive, composants, typographie, contrastes et navigation.
+- Détection des incohérences sans suppression automatique.
+Livrable : audit design et plan de rationalisation.
+
+Phase 4 — Audit des médias et données
+- Inventaire des images, formats, tailles et empreintes.
+- Analyse des usages avant toute proposition de suppression.
+- Vérification des données géographiques et sémantiques.
+Livrable : inventaire des médias et diagnostic des données.
+
+Phase 5 — Audit qualité, sécurité, SEO et déploiement
+- Lecture complète des tests et scripts.
+- Vérification des en-têtes, routes, métadonnées et génération SEO.
+- Exécution des contrôles dans un environnement de travail isolé.
+Livrable : rapport de validation avec preuves et limites.
+
+Phase 6 — Architecture cible et feuille de route
+- Comparaison de l'existant avec les besoins.
+- Priorisation par impact, risque et coût.
+- Découpage en lots indépendants et réversibles.
+Livrable : plan de refonte soumis à validation humaine.
+
+6. RÈGLES DE TRAVAIL
+
+- Ne pas modifier main directement.
+- Utiliser une branche dédiée et conserver des commits compréhensibles.
+- Ne pas supprimer un fichier sans preuve de non-utilisation et validation.
+- Ne pas remplacer une architecture avant d'avoir documenté ses dépendances.
+- Ne pas installer de dépendance sans justification.
+- Ne jamais inclure de secrets ou de clés API dans les rapports.
+- Demander une validation avant suppression importante, migration, changement d'infrastructure ou déploiement.
+- Pour chaque constat, indiquer le fichier, l'observation, le niveau de confiance et la vérification nécessaire.
+- Distinguer les faits observés, les hypothèses et les recommandations.
+- Enregistrer les résultats de chaque phase pour permettre une reprise sans refaire le travail.
+
+7. PROCHAINE ÉTAPE
+
+Poursuivre l'examen des répertoires et des fichiers structurants, puis produire une cartographie complète du dépôt. Ensuite seulement, demander à DeepSeek de transformer les constats vérifiés en missions pour Gemma et Codex.
+
+État actuel : reconnaissance initiale effectuée ; audit approfondi, exécution des tests et validation de l'architecture cible restent à réaliser.
